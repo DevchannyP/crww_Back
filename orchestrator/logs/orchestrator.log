@@ -1,0 +1,15 @@
+2026-01-14 23:11:46,023 - __main__ - INFO - Loaded plugin: align.korean v2.0.0
+2026-01-14 23:11:46,024 - __main__ - INFO - Loaded plugin: ffmpeg.audio_pipeline v2.0.0
+2026-01-14 23:11:46,025 - __main__ - INFO - Loaded plugin: ffmpeg.video_edit v2.0.0
+2026-01-14 23:11:46,027 - __main__ - INFO - Loaded plugin: quality.check v2.1.0
+2026-01-14 23:11:46,028 - __main__ - INFO - Loaded plugin: tts.fastapi v2.0.0
+2026-01-14 23:14:26,021 - __main__ - INFO - Loaded plugin: align.korean v2.0.0
+2026-01-14 23:14:26,023 - __main__ - INFO - Loaded plugin: ffmpeg.audio_pipeline v2.0.0
+2026-01-14 23:14:26,024 - __main__ - INFO - Loaded plugin: ffmpeg.video_edit v2.0.0
+2026-01-14 23:14:26,025 - __main__ - INFO - Loaded plugin: quality.check v2.1.0
+2026-01-14 23:14:26,026 - __main__ - INFO - Loaded plugin: tts.fastapi v2.0.0
+2026-01-14 23:18:52,602 - __main__ - INFO - Loaded plugin: align.korean v2.0.0
+2026-01-14 23:18:52,605 - __main__ - INFO - Loaded plugin: ffmpeg.audio_pipeline v2.0.0
+2026-01-14 23:18:52,608 - __main__ - INFO - Loaded plugin: ffmpeg.video_edit v2.0.0
+2026-01-14 23:18:52,611 - __main__ - INFO - Loaded plugin: quality.check v2.1.0
+2026-01-14 23:18:52,613 - __main__ - INFO - Loaded plugin: tts.fastapi v2.0.0

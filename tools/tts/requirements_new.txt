@@ -1,0 +1,40 @@
+# Korean TTS Microservice Dependencies
+# Core FastAPI service
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+
+# Korean text preprocessing
+kss==4.5.4           # Korean Sentence Splitter (BSD-3-Clause)
+g2pk==1.0.0          # Grapheme-to-Phoneme Korean (MIT)
+konlpy==0.6.0        # Korean NLP toolkit
+
+# Audio processing
+librosa==0.10.1      # Audio analysis
+soundfile==0.12.1    # Audio I/O
+pydub==0.25.1        # Audio manipulation
+numpy==1.24.3
+scipy==1.11.4
+
+# TTS engines (install separately based on needs)
+# MeloTTS (MIT license - install from source)
+# git+https://github.com/myshell-ai/MeloTTS.git
+
+# OpenVoice V2 (MIT license - install from source) 
+# git+https://github.com/myshell-ai/OpenVoice.git
+
+# Utility
+pyyaml==6.0.1
+aiofiles==23.2.1
+python-multipart==0.0.6
+
+# Logging and monitoring
+structlog==23.2.0
+
+# Optional: Advanced audio processing
+# pyloudnorm==0.1.1  # For precise EBU R128 loudness
+# pyworld==0.3.4     # For advanced pitch manipulation
+
+# Development dependencies (optional)
+# pytest==7.4.3
+# httpx==0.25.2      # For testing FastAPI endpoints

@@ -1,0 +1,6 @@
+2026-01-14 23:11:46,023 - __main__ - INFO - Loaded plugin: align.korean v2.0.0
+2026-01-14 23:11:46,024 - __main__ - INFO - Loaded plugin: ffmpeg.audio_pipeline v2.0.0
+2026-01-14 23:11:46,025 - __main__ - INFO - Loaded plugin: ffmpeg.video_edit v2.0.0
+2026-01-14 23:11:46,027 - __main__ - INFO - Loaded plugin: quality.check v2.1.0
+2026-01-14 23:11:46,028 - __main__ - INFO - Loaded plugin: tts.fastapi v2.0.0
+System Status:

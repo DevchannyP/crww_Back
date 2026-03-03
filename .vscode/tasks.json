@@ -1,0 +1,47 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "AI Auto Fix: Backend Only (semi-auto)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-SkipFrontend","-MaxRounds","6","-PatchWaitSeconds","900" ],
+      "problemMatcher": []
+    },
+    {
+      "label": "AI Auto Fix: Backend Only (FULL AUTO)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-SkipFrontend","-MaxRounds","6","-PatchWaitSeconds","900","-AutoSend" ],
+      "problemMatcher": []
+    },
+    {
+      "label": "AI Auto Fix: Frontend Only (semi-auto)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-SkipBackend","-MaxRounds","6","-PatchWaitSeconds","900" ],
+      "problemMatcher": []
+    },
+    {
+      "label": "AI Auto Fix: Frontend Only (FULL AUTO)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-SkipBackend","-MaxRounds","6","-PatchWaitSeconds","900","-AutoSend" ],
+      "problemMatcher": []
+    },
+    {
+      "label": "AI Auto Fix: Backend + Frontend (semi-auto)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-MaxRounds","6","-PatchWaitSeconds","900" ],
+      "problemMatcher": []
+    },
+    {
+      "label": "AI Auto Fix: Backend + Frontend (FULL AUTO)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [ "-ExecutionPolicy","Bypass","-File","${workspaceFolder}/ai-auto-fix.ps1","-BackendDir","backend","-FrontendDir","frontend","-MaxRounds","6","-PatchWaitSeconds","900","-AutoSend" ],
+      "problemMatcher": []
+    }
+  ]
+}

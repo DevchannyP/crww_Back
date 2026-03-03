@@ -1,0 +1,136 @@
+# Korean TTS System Configuration
+# MeloTTS + OpenVoice V2 Setup
+
+# Service configuration
+service:
+  host: "0.0.0.0"
+  port: 8099
+  workers: 1
+  reload: false
+  
+# Data paths
+paths:
+  data: "./../../data/tts"
+  cache: "./../../data/tts/cache"
+  logs: "./logs"
+  temp: "./temp"
+
+# Korean preprocessing settings
+korean:
+  enable_preprocessing: true
+  sentence_splitter: "kss"  # Korean Sentence Splitter
+  pronunciation_helper: "g2pk"  # Grapheme-to-Phoneme Korean
+  max_segment_length: 5000  # characters
+  normalize_numbers: true
+  normalize_punctuation: true
+
+# Audio processing standards
+audio:
+  sample_rate: 24000
+  channels: 1  # mono for narration
+  format: "wav"
+  bit_depth: 16
+  
+  # EBU R128 loudness standards
+  target_lufs: -16  # for mono narration content
+  true_peak_limit: -1.5  # dBFS
+  lra_range: 7  # Loudness Range
+
+# BGM ducking settings
+bgm_ducking:
+  threshold: 0.05
+  ratio: 8.0
+  attack_ms: 50
+  release_ms: 900
+  makeup_gain: 6
+  default_bgm_volume: 0.18
+
+# Cache settings
+cache:
+  enabled: true
+  max_size_mb: 500  # Maximum cache size in MB
+  cleanup_threshold: 0.8  # Clean when 80% full
+  ttl_hours: 168  # 7 days
+
+# Engine configurations
+engines:
+  melo:
+    enabled: true
+    models:
+      - name: "ko_standard_f"
+        language: "ko"
+        gender: "female"
+        description: "Korean standard female voice"
+      - name: "ko_standard_m" 
+        language: "ko"
+        gender: "male"
+        description: "Korean standard male voice"
+    
+  openvoice:
+    enabled: true
+    models:
+      - name: "k-female-a"
+        language: "ko"
+        gender: "female"
+        styles: ["calm", "happy", "sad", "angry", "neutral"]
+        description: "Korean female voice with emotion control"
+      - name: "k-female-b"
+        language: "ko" 
+        gender: "female"
+        styles: ["calm", "happy", "sad", "angry", "neutral"]
+        description: "Korean female voice variant B"
+      - name: "k-male-a"
+        language: "ko"
+        gender: "male" 
+        styles: ["calm", "happy", "sad", "angry", "neutral"]
+        description: "Korean male voice with emotion control"
+
+# Quality assurance
+quality:
+  enable_validation: true
+  min_duration_ms: 100
+  max_duration_ms: 300000  # 5 minutes
+  check_clipping: true
+  check_silence: true
+  
+# Performance settings  
+performance:
+  max_concurrent_requests: 4
+  request_timeout_seconds: 180
+  batch_size_limit: 10
+  
+  # Memory management
+  gc_interval_seconds: 300
+  max_temp_files: 50
+
+# Monitoring
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  log_requests: true
+  log_performance: true
+  
+  # Health check settings
+  health_check_interval: 30
+  
+# Template categories mapping
+# Used by Java backend for automatic template selection
+template_mapping:
+  comedy: "openvoice_k_female_happy"
+  funny: "openvoice_k_female_happy" 
+  news: "openvoice_k_male_calm"
+  politics: "openvoice_k_male_calm"
+  documentary: "openvoice_k_female_calm"
+  educational: "openvoice_k_female_calm"
+  gaming: "melo_ko_standard_f"
+  technology: "melo_ko_standard_f"
+  sports: "melo_ko_standard_m"
+  entertainment: "melo_ko_standard_m"
+  default: "openvoice_k_female_calm"
+
+# Development settings
+development:
+  debug: false
+  mock_synthesis: false  # Use sine waves instead of real TTS for testing
+  save_debug_files: false
+  profiling_enabled: false

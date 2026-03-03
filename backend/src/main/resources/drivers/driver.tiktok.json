@@ -1,0 +1,18 @@
+{
+  "$id": "driver.tiktok",
+  "name": "TikTok",
+  "auth": {
+    "type": "oauth2",
+    "flows": ["web"],
+    "scopesPreset": ["user.info.basic"],
+    "authorizeUrl": "https://www.tiktok.com/v2/auth/authorize/",
+    "tokenUrl": "https://open.tiktokapis.com/v2/oauth/token/",
+    "apiBase": "https://open.tiktokapis.com/v2"
+  },
+  "fields": [
+    { "key": "clientKey", "label": "Client Key", "type": "text", "required": true },
+    { "key": "clientSecret", "label": "Client Secret", "type": "password", "required": true }
+  ],
+  "healthcheck": { "recipe": [{ "name": "User Info", "request": { "method": "GET", "url": "/user/info/?fields=open_id,display_name" }, "expect": { "status": 200 } }] },
+  "test": { "recipe": [{ "name": "Video List", "request": { "method": "GET", "url": "/video/list/" }, "expect": { "status": 200 } }] }
+}

@@ -1,0 +1,5 @@
+{
+  "/api/[...path]/route": "app/api/[...path]/route.js",
+  "/automation/page": "app/automation/page.js",
+  "/automation/detail/[id]/page": "app/automation/detail/[id]/page.js"
+}

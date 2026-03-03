@@ -1,0 +1,316 @@
+# Reddit Video Korean Pipeline - 완전 자동화 TTS 동영상 제작
+pipeline:
+  id: reddit_video_ko
+  version: 2.0
+  description: "Reddit 콘텐츠를 한국어 TTS 내레이션이 포함된 고품질 동영상으로 변환"
+  gpu_policy: "auto"
+  concurrency:
+    max_jobs: 4
+    per_stage:
+      crawl: 2
+      tts: 2
+      edit: 1
+
+environment:
+  variables:
+    TTS_SERVICE_URL: "http://localhost:8099"
+    WHISPER_MODEL: "large-v3"
+    TARGET_LUFS: "-16"
+    TARGET_RESOLUTION: "1920x1080"
+  paths:
+    workspace: "data/workspace"
+    cache: "data/cache"
+    temp: "data/temp"
+
+stages:
+  # 1. 콘텐츠 큐레이션 및 분류
+  - name: curate
+    uses: analysis.classify
+    with:
+      nsfw_filter: "opensnsfw2"
+      dedup_by: "hash"
+      lang: "ko"
+      keep_ratio: 0.3
+      min_video_duration: 10
+      max_video_duration: 600
+      min_score: 100
+    outputs: ["curated_list", "video_meta"]
+    timeout: 120
+
+  # 2. 한국어 스크립트 생성
+  - name: scriptgen
+    uses: nlp.script.summarize
+    with:
+      style: "korean_narration_v2"
+      max_chars: 1200
+      min_chars: 200
+      remove_usernames: true
+      number_normalize: "sino_korean"
+      emotion_detection: true
+      readability_level: "general"
+      include_context: true
+    outputs: ["narration_text", "emotion_score"]
+    timeout: 60
+
+  # 3. TTS 음성 합성 (이중 엔진 + 폴백)
+  - name: tts
+    uses: tts.fastapi
+    with:
+      service_url: "${TTS_SERVICE_URL}"
+      engine_policy:
+        primary: "openvoice"
+        fallback: "melo"
+        style_mapping:
+          positive: "happy"
+          neutral: "calm"
+          negative: "sad"
+      target:
+        sample_rate: 24000
+        channels: 1
+        lufs: -16
+        tp_db: -1.5
+      segmentation:
+        splitter: "kss"
+        max_len: 300
+        g2p: "g2pk"
+        overlap_sec: 0.1
+      cache: true
+      parallel_segments: true
+    outputs: ["tts_wav", "tts_metadata", "segment_map"]
+    timeout: 300
+    retries: 3
+
+  # 4. 자막 정렬 (aeneas 우선, TTS-ASR 폴백)
+  - name: subtitle_align
+    uses: align.korean
+    with:
+      method: "aeneas"
+      fallback_method: "tts_asr"
+      format: ["srt", "ass"]
+      style_preset: "ko_default.ass"
+      forced_alignment_params:
+        min_segment_length: 0.5
+        max_segment_length: 8.0
+        silence_threshold: -40
+      tts_asr_params:
+        model: "${WHISPER_MODEL}"
+        language: "ko"
+        similarity_threshold: 0.85
+    outputs: ["subtitles_srt", "subtitles_ass", "alignment_report"]
+    timeout: 180
+
+  # 5. 고급 오디오 믹싱 (사이드체인 덕킹)
+  - name: audio_mix
+    uses: ffmpeg.audio_pipeline
+    with:
+      bg_volume: 0.35
+      narration_volume: 0.0
+      pipeline:
+        - "highpass=f=80,lowpass=f=12000"
+        - "arnndn=m=tools/filters/rnnoise-models/rnnoise-model.bin"
+        - "loudnorm=I=-16:LRA=7:TP=-1.5:dual_mono=true:print_format=summary"
+        - "sidechaincompress=threshold=0.03:ratio=10:attack=5:release=250:makeup=6"
+      fallback_pipeline:
+        - "highpass=f=80,lowpass=f=12000"
+        - "afftdn=nf=-25"
+        - "loudnorm=I=-16:LRA=7:TP=-1.5"
+        - "volume=0.35[bg];volume=1.0[nar];[bg][nar]amix=inputs=2:duration=longest"
+      normalize_passes: 2
+      quality_check: true
+    outputs: ["mixed_audio", "audio_report"]
+    timeout: 240
+
+  # 6. 동영상 편집 (인트로/아웃트로 + 자막)
+  - name: video_edit
+    uses: ffmpeg.video_edit
+    with:
+      intro: "assets/intro_1080p.mp4"
+      outro: "assets/outro_1080p.mp4"
+      render:
+        codec: "auto"  # h264_nvenc|libx264 자동 선택
+        preset: "p5"
+        bitrate_v: "4000k"
+        bitrate_a: "192k"
+        pixel_format: "yuv420p"
+        movflags: "+faststart"
+        keyint: 240
+      overlays:
+        - type: "subtitle"
+          file: "${subtitles_ass}"
+          style: "FontName=Noto Sans CJK KR,FontSize=36,PrimaryColour=&Hffffff&,OutlineColour=&H40000000&,BorderStyle=3,Shadow=0,MarginV=50"
+        - type: "watermark"
+          file: "assets/watermark.png"
+          position: "bottom-right"
+          opacity: 0.7
+      transitions:
+        intro_duration: 2.0
+        outro_duration: 1.5
+        fade_in: 0.5
+        fade_out: 0.5
+    outputs: ["preview_mp4", "final_mp4"]
+    timeout: 600
+
+  # 7. 품질 검사 게이트
+  - name: qc_gate
+    uses: quality.check
+    with:
+      audio:
+        lufs_range: [-17, -15]
+        tp_max: -1.0
+        clipping_pct_max: 0.01
+        snr_min: 20
+      subtitle:
+        avg_offset_ms_max: 120
+        hard_overlap_pct_max: 5
+        min_duration_ms: 500
+        max_duration_ms: 8000
+      video:
+        min_resolution: "${TARGET_RESOLUTION}"
+        keyint_max: 240
+        bitrate_consistency: 0.15
+        scene_change_detection: true
+      content:
+        nsfw_score_max: 0.3
+        toxicity_score_max: 0.2
+        copyright_check: true
+    outputs: ["qc_report", "passed", "quality_score"]
+    timeout: 120
+
+  # 8. DaVinci Resolve 프로젝트 생성
+  - name: resolve_project
+    when: "${passed} == true"
+    uses: resolve.project_writer
+    with:
+      template: "templates/daVinci/base_template.drp"
+      timeline_name: "${content_id}_Timeline"
+      project_settings:
+        timeline_resolution: "${TARGET_RESOLUTION}"
+        fps: 30
+        color_space: "Rec.709"
+      import_files:
+        video: "${final_mp4}"
+        audio: "${mixed_audio}"
+        subtitles: "${subtitles_srt}"
+      tracks:
+        video: 2
+        audio: 4
+        subtitle: 2
+      auto_sync: true
+    outputs: ["resolve_project", "drp_file"]
+    timeout: 60
+
+  # 9. 최종 패키징 및 내보내기
+  - name: exporter
+    when: "${passed} == true"
+    uses: export.finalize
+    with:
+      copy_to: "data/COMPLETED/${content_id}/"
+      manifest: true
+      cleanup_workspace: true
+      formats:
+        youtube:
+          resolution: "1920x1080"
+          bitrate: "8000k"
+          format: "mp4"
+        shorts:
+          resolution: "1080x1920"
+          bitrate: "6000k"
+          format: "mp4"
+          auto_crop: true
+        preview:
+          resolution: "1280x720"
+          bitrate: "2000k"
+          format: "mp4"
+      metadata:
+        title: "${original_title}"
+        category: "${category}"
+        tags: ["reddit", "korean", "tts", "automated"]
+        description: "자동 생성된 한국어 TTS 동영상"
+    outputs: ["export_manifest", "final_files"]
+    timeout: 300
+
+# 품질 게이트 설정
+quality_gates:
+  tts:
+    audio:
+      lufs_range: [-17, -15]
+      tp_max: -1.0
+      clipping_pct_max: 0.01
+  audio_mix:
+    audio:
+      lufs_range: [-17, -15]
+      tp_max: -1.0
+      clipping_pct_max: 0.01
+      snr_min: 18
+  video_edit:
+    video:
+      min_resolution: "1920x1080"
+      keyint_max: 240
+      bitrate_consistency: 0.2
+    audio:
+      lufs_range: [-17, -15]
+      tp_max: -1.0
+  qc_gate:
+    overall:
+      quality_score_min: 0.8
+      pass_all_checks: true
+
+# 대체 경로 설정
+fallback_paths:
+  tts_engine_failure:
+    trigger: "http_5xx OR timeout"
+    action:
+      type: "retry_with_config"
+      config:
+        engine_policy:
+          primary: "melo"
+          fallback: null
+  
+  subtitle_alignment_failure:
+    trigger: "avg_offset_ms > 200"
+    action:
+      type: "retry_with_config"
+      config:
+        method: "tts_asr"
+  
+  sidechain_compression_failure:
+    trigger: "sidechaincompress_error"
+    action:
+      type: "retry_with_config"
+      config:
+        pipeline:
+          - "highpass=f=80,lowpass=f=12000"
+          - "afftdn=nf=-25"
+          - "loudnorm=I=-16:LRA=7:TP=-1.5"
+          - "amix=inputs=2:duration=longest"
+  
+  gpu_encode_failure:
+    trigger: "nvenc_error OR amf_error"
+    action:
+      type: "retry_with_config"
+      config:
+        render:
+          codec: "libx264"
+          preset: "medium"
+
+# 성능 튜닝
+performance:
+  auto_tuning: true
+  benchmark_samples: 3
+  optimization_target: "balanced"  # speed|quality|balanced
+  memory_limit: "8GB"
+  disk_cache: true
+  
+# 모니터링 및 알림
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  progress_reporting: true
+  webhook_url: null  # 완료 시 알림 URL
+  
+# 디버그 설정
+debug:
+  save_intermediate_files: false
+  verbose_logging: false
+  profile_performance: false
+  dry_run: false

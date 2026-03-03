@@ -1,0 +1,24 @@
+{
+  "date" : "20250906",
+  "categories" : {
+    "Others" : {
+      "davinci_project_count" : 0,
+      "gpt_script_count" : 0,
+      "transcript_count" : 0,
+      "video_count" : 4
+    },
+    "Animals" : {
+      "davinci_project_count" : 0,
+      "gpt_script_count" : 0,
+      "transcript_count" : 0,
+      "video_count" : 3
+    },
+    "Comedy" : {
+      "davinci_project_count" : 0,
+      "gpt_script_count" : 0,
+      "transcript_count" : 0,
+      "video_count" : 2
+    }
+  },
+  "total_videos" : 9
+}

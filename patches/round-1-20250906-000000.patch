@@ -1,0 +1,194 @@
+diff --git a/backend/build.gradle.kts b/backend/build.gradle.kts
+index 0000000..0000001 100644
+--- a/backend/build.gradle.kts
++++ b/backend/build.gradle.kts
+@@
+ dependencies {
+   implementation("org.springframework.boot:spring-boot-starter-web")
+   implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+   implementation("org.springframework.boot:spring-boot-starter-security")
+   implementation("org.springframework.boot:spring-boot-starter-webflux")
+   implementation("org.springframework.boot:spring-boot-starter-validation")
+   implementation("org.springframework.boot:spring-boot-starter-cache")
+ +  // Enable @EnableRetry and proxying support with minimal scope impact
+ +  implementation("org.springframework.retry:spring-retry:2.0.6")
+ +  implementation("org.springframework.boot:spring-boot-starter-aop")
+   implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
+   implementation("org.apache.commons:commons-lang3:3.14.0")
+   compileOnly("org.projectlombok:lombok:1.18.30")
+   annotationProcessor("org.projectlombok:lombok:1.18.30")
+   runtimeOnly("com.h2database:h2")
+ }
+
+diff --git a/backend/src/main/java/com/project/modules/automation/app/services/VideoJobCheckpointService.java b/backend/src/main/java/com/project/modules/automation/app/services/VideoJobCheckpointService.java
+index 0000000..0000001 100644
+--- a/backend/src/main/java/com/project/modules/automation/app/services/VideoJobCheckpointService.java
++++ b/backend/src/main/java/com/project/modules/automation/app/services/VideoJobCheckpointService.java
+@@ class VideoJobCheckpointService {
+     public JobCheckpointState startJob(Long sessionId) {
+         JobCheckpointState state = new JobCheckpointState(sessionId);
+         activeJobs.put(sessionId, state);
+@@
+         return state;
+     }
+ 
+ +    // --- Backward-compat adapter methods (used by web/controller/services) ---
+ +    // Minimal implementations that persist checkpoint events via existing helpers.
+ +
+ +    /**
+ +     * Adapter: Return checkpoint timeline for a session/post.
+ +     * Note: Current persistence is keyed by sessionId only; postId is ignored.
+ +     */
+ +    public java.util.List<java.util.Map<String, Object>> getCheckpoints(Long sessionId, Long postId) {
+ +        java.util.List<com.project.modules.automation.adapter.persistence.VideoJobEventEntity> events = eventRepo.findBySessionIdOrderByTimestampAsc(sessionId);
+ +        java.util.List<java.util.Map<String, Object>> result = new java.util.ArrayList<>(events.size());
+ +        for (com.project.modules.automation.adapter.persistence.VideoJobEventEntity e : events) {
+ +            java.util.Map<String, Object> m = new java.util.HashMap<>();
+ +            m.put("stage", e.getStage());
+ +            m.put("status", e.getStatus());
+ +            m.put("progress", e.getProgress());
+ +            m.put("message", e.getProgressMessage());
+ +            m.put("createdAt", e.getTimestamp());
+ +            result.add(m);
+ +        }
+ +        return result;
+ +    }
+ +
+ +    /**
+ +     * Adapter: Create checkpoint without extra data.
+ +     */
+ +    public void createCheckpoint(Long sessionId, Long postId, String jobId, String stage) {
+ +        createCheckpoint(sessionId, postId, jobId, stage, java.util.Collections.emptyMap());
+ +    }
+ +
+ +    /**
+ +     * Adapter: Create/update checkpoint with metadata payload.
+ +     */
+ +    public void createCheckpoint(Long sessionId, Long postId, String jobId, String stage, java.util.Map<String, Object> data) {
+ +        try {
+ +            String message = data != null && data.containsKey("message")
+ +                ? String.valueOf(data.get("message"))
+ +                : stage;
+ +            int progress = calculateProgress(stage);
+ +            createCheckpointEvent(sessionId, stage, "INFO", progress, message);
+ +        } catch (Exception ex) {
+ +            logger.warn("Failed to create checkpoint: session={}, stage={}", sessionId, stage, ex);
+ +        }
+ +    }
+ +
+ +    /**
+ +     * Adapter: Update checkpoint (implemented as an event append).
+ +     */
+ +    public void updateCheckpoint(Long sessionId, Long postId, String jobId, String stage, java.util.Map<String, Object> data) {
+ +        createCheckpoint(sessionId, postId, jobId, stage, data);
+ +    }
+
+diff --git a/backend/src/main/java/com/project/modules/automation/app/services/FileManagementService.java b/backend/src/main/java/com/project/modules/automation/app/services/FileManagementService.java
+index 0000000..0000001 100644
+--- a/backend/src/main/java/com/project/modules/automation/app/services/FileManagementService.java
++++ b/backend/src/main/java/com/project/modules/automation/app/services/FileManagementService.java
+@@ class FileManagementService {
+     public FileManagementService(RateLimiter rateLimiter, AutomationConfigService configService) {
+         this.rateLimiter = rateLimiter;
+         this.configService = configService;
+     }
+ 
+ +    // --- Backward-compat helpers for orchestrator integration ---
+ +    public java.nio.file.Path ensureDirectoryExists(java.nio.file.Path path) {
+ +        try {
+ +            java.nio.file.Files.createDirectories(path);
+ +        } catch (java.io.IOException ignored) {
+ +        }
+ +        return path;
+ +    }
+ +
+ +    public void moveFile(java.nio.file.Path source, java.nio.file.Path target) throws java.io.IOException {
+ +        // Delegate to existing safe mover with backup semantics
+ +        moveFileWithBackup(source.toString(), target.toString());
+ +    }
+
+diff --git a/backend/src/main/java/com/project/modules/automation/app/services/AuditLogService.java b/backend/src/main/java/com/project/modules/automation/app/services/AuditLogService.java
+index 0000000..0000001 100644
+--- a/backend/src/main/java/com/project/modules/automation/app/services/AuditLogService.java
++++ b/backend/src/main/java/com/project/modules/automation/app/services/AuditLogService.java
+@@ class AuditLogService {
+     private static final Logger auditLog = LoggerFactory.getLogger("AUDIT");
+     private static final Logger securityLog = LoggerFactory.getLogger("SECURITY");
+ 
+ +    // --- Backward-compat generic logger used by orchestrator integration ---
+ +    public void logEvent(String event, java.util.Map<String, Object> data) {
+ +        try {
+ +            String safe = sanitizeDetails(String.valueOf(data));
+ +            auditLog.info("EVENT - type={}, payload={}", event, safe);
+ +        } catch (Exception e) {
+ +            log.error("Audit logEvent failed", e);
+ +        }
+ +    }
+
+diff --git a/backend/src/test/java/com/project/modules/automation/app/services/VideoJobCheckpointServiceAdapterTest.java b/backend/src/test/java/com/project/modules/automation/app/services/VideoJobCheckpointServiceAdapterTest.java
+new file mode 100644
+--- /dev/null
++++ b/backend/src/test/java/com/project/modules/automation/app/services/VideoJobCheckpointServiceAdapterTest.java
+@@
++package com.project.modules.automation.app.services;
++
++import com.project.modules.automation.adapter.persistence.VideoJobEventEntity;
++import com.project.modules.automation.adapter.persistence.VideoJobEventJpaRepository;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.mockito.ArgumentCaptor;
++
++import java.util.List;
++import java.util.Map;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.Mockito.*;
++
++class VideoJobCheckpointServiceAdapterTest {
++
++    private VideoJobEventJpaRepository repo;
++    private VideoJobCheckpointService service;
++
++    @BeforeEach
++    void setUp() {
++        repo = mock(VideoJobEventJpaRepository.class);
++        service = new VideoJobCheckpointService(repo);
++    }
++
++    @Test
++    @DisplayName("createCheckpoint adapter writes event")
++    void createCheckpoint_writesEvent() {
++        service.createCheckpoint(1L, 10L, "job-1", "TTS_READY", Map.of("message", "ready"));
++
++        ArgumentCaptor<VideoJobEventEntity> captor = ArgumentCaptor.forClass(VideoJobEventEntity.class);
++        verify(repo, atLeastOnce()).save(captor.capture());
++
++        VideoJobEventEntity e = captor.getValue();
++        assertThat(e.getStage()).isEqualTo("TTS_READY");
++        assertThat(e.getStatus()).isEqualTo("INFO");
++    }
++
++    @Test
++    @DisplayName("getCheckpoints returns mapped timeline")
++    void getCheckpoints_returnsList() {
++        VideoJobEventEntity e = new VideoJobEventEntity();
++        e.setSessionId(1L);
++        e.setStage("DONE");
++        e.setStatus("INFO");
++        when(repo.findBySessionIdOrderByTimestampAsc(1L)).thenReturn(List.of(e));
++
++        List<Map<String, Object>> list = service.getCheckpoints(1L, 10L);
++        assertThat(list).hasSize(1);
++        assertThat(list.get(0)).containsEntry("stage", "DONE");
++    }
++}
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+new file mode 100644
+--- /dev/null
++++ b/CHANGELOG.md
+@@
++## [Unreleased] — 2025-09-06
++- Fix build: add spring-retry and AOP, provide backward-compatible adapter methods in services to resolve compile errors in orchestrator integration (no API/DTO changes).
+

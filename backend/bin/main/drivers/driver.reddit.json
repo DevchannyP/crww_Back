@@ -1,0 +1,19 @@
+{
+  "$id": "driver.reddit",
+  "name": "Reddit",
+  "auth": {
+    "type": "oauth2",
+    "flows": ["web","installed_app_pkce"],
+    "scopesPreset": ["identity"],
+    "authorizeUrl": "https://www.reddit.com/api/v1/authorize",
+    "tokenUrl": "https://www.reddit.com/api/v1/access_token",
+    "apiBase": "https://oauth.reddit.com"
+  },
+  "fields": [
+    { "key": "clientId", "label": "Client ID", "type": "text", "required": true },
+    { "key": "clientSecret", "label": "Client Secret", "type": "password", "required": true },
+    { "key": "redirectUri", "label": "Redirect URI", "type": "text", "required": true }
+  ],
+  "healthcheck": { "recipe": [{ "name": "WhoAmI", "request": { "method": "GET", "url": "/api/v1/me" }, "expect": { "status": 200 } }] },
+  "test": { "recipe": [{ "name": "Scopes", "request": { "method": "GET", "url": "https://www.reddit.com/api/v1/scopes" }, "expect": { "status": 200 } }] }
+}

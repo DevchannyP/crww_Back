@@ -1,0 +1,199 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Reddit Video Pipeline DSL Schema",
+  "description": "Schema for defining video processing pipelines",
+  "type": "object",
+  "required": ["pipeline", "stages"],
+  "properties": {
+    "pipeline": {
+      "type": "object",
+      "required": ["id", "version"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Pipeline identifier"
+        },
+        "version": {
+          "type": "string",
+          "description": "Pipeline version"
+        },
+        "description": {
+          "type": "string",
+          "description": "Pipeline description"
+        },
+        "gpu_policy": {
+          "type": "string",
+          "enum": ["auto", "force_cpu", "force_gpu"],
+          "default": "auto",
+          "description": "GPU usage policy"
+        },
+        "concurrency": {
+          "type": "object",
+          "properties": {
+            "max_jobs": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 4
+            },
+            "per_stage": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "uses"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Stage name"
+          },
+          "uses": {
+            "type": "string",
+            "description": "Plugin identifier (e.g., 'ffmpeg.audio_pipeline')"
+          },
+          "when": {
+            "type": "string",
+            "description": "Condition for stage execution"
+          },
+          "with": {
+            "type": "object",
+            "description": "Stage configuration parameters"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Expected output artifact keys"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Timeout in seconds"
+          },
+          "retries": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 2,
+            "description": "Number of retry attempts"
+          }
+        }
+      }
+    },
+    "quality_gates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "audio": {
+            "type": "object",
+            "properties": {
+              "lufs_range": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "tp_max": {
+                "type": "number"
+              },
+              "clipping_pct_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "subtitle": {
+            "type": "object",
+            "properties": {
+              "avg_offset_ms_max": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hard_overlap_pct_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "min_resolution": {
+                "type": "string",
+                "pattern": "^[0-9]+x[0-9]+$"
+              },
+              "keyint_max": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "fallback_paths": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "description": "Condition that triggers fallback"
+          },
+          "action": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["retry_with_config", "alternative_plugin", "skip_stage"]
+              },
+              "config": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "paths": {
+          "type": "object",
+          "properties": {
+            "workspace": {
+              "type": "string"
+            },
+            "cache": {
+              "type": "string"
+            },
+            "temp": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

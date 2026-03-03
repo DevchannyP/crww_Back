@@ -1,0 +1,125 @@
+{
+  "model": "claude-3-7-sonnet-20250219",
+  "workspaceDirectory": ".",
+  "additionalDirectories": ["backend", "frontend"],
+
+  "permissions": {
+    "allowShell": true,
+    "allowReadFiles": true,
+    "allowWriteFiles": true,
+    "allowApplyPatch": true,
+    "allowSendToModel": true,
+    "allow": ["*"]
+  },
+
+  "autoFix": {
+    "enabled": true,
+    "maxRounds": 10,
+    "patchWaitSeconds": 300,
+    "replCommandLabel": "Claude: Open REPL",
+    "contextLimitChars": 50000,
+    "errorLimitChars": 30000,
+    "snippetLinesAround": 50,
+    "maxSnippetFiles": 15,
+    "patchDir": "patches",
+    "promptTemplatePath": "prompts/claude-fix-prompt.md",
+    "outboundPromptsDir": "prompts/outbound",
+    "autoApplyPatches": true,
+    "autoRunTests": true,
+    "autoCommit": false
+  },
+
+  "safety": {
+    "commandAllowList": [
+      "git",
+      "gradle",
+      "gradlew",
+      "bash",
+      "cmd",
+      "powershell",
+      "node",
+      "npm",
+      "pnpm",
+      "yarn",
+      "mvn",
+      "python",
+      "pip",
+      "docker",
+      "docker-compose",
+      "kubectl",
+      "helm"
+    ],
+    "pathAllowList": [
+      ".",
+      "backend",
+      "frontend",
+      "patches",
+      "prompts",
+      "prompts/outbound",
+      ".vscode",
+      ".claude",
+      "docs",
+      "scripts",
+      "config",
+      "src",
+      "test",
+      "tests"
+    ],
+    "patchGuardrails": {
+      "maxFilesChanged": 100,
+      "maxPatchBytes": 5242880,
+      "blockPatterns": [
+        "^\\.git/",
+        "^node_modules/",
+        "^build/",
+        "^dist/",
+        "^out/",
+        "^target/",
+        "^\\.next/",
+        "^coverage/"
+      ],
+      "requireUnifiedDiffHeaders": true,
+      "allowBinaryFiles": false
+    }
+  },
+
+  "statusLine": {
+    "enabled": true,
+    "position": "bottom",
+    "showFileCount": true,
+    "showTokenCount": true,
+    "showModelName": true
+  },
+
+  "hooks": {
+    "beforeEdit": [],
+    "afterEdit": ["npm run lint --fix", "npm run format"],
+    "beforeCommit": ["npm run test", "npm run build"],
+    "afterCommit": []
+  },
+
+  "codeStyle": {
+    "typescript": {
+      "semicolons": true,
+      "quotes": "single",
+      "trailingComma": "es5",
+      "tabWidth": 2,
+      "useTabs": false
+    },
+    "java": {
+      "tabWidth": 4,
+      "useTabs": false,
+      "maxLineLength": 120
+    }
+  },
+
+  "extensions": {
+    "enabledFeatures": [
+      "autoComplete",
+      "syntaxHighlighting",
+      "errorDetection",
+      "refactoring",
+      "debugging"
+    ]
+  }
+}

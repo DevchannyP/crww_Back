@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.gradlew compileJava)",
+      "Bash(gradle:*)",
+      "Bash(./gradlew:*)",
+      "Bash(mkdir:*)",
+      "Bash(npx tsc:*)",
+      "Bash(powershell:*)",
+      "Bash(rm:*)",
+      "Bash(npm install)",
+      "Bash(npm run dev:*)",
+      "Bash(taskkill:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(find:*)",
+      "Bash(timeout 15 npm run dev)",
+      "Bash(curl:*)",
+      "Bash(.gradlew build -x test)",
+      "Bash(dir)",
+      "Bash(timeout:*)",
+      "Bash(dir data)",
+      "Bash(grep:*)",
+      "Bash(mv:*)",
+      "Bash(dir:*)",
+      "Bash(git add:*)",
+      "Bash(tasklist:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run:*)",
+      "Bash(del \"C:\\pch\\crawling-saas\\CRAWLING-SAAS\\backend\\src\\main\\java\\com\\project\\modules\\automation\\app\\services\\IntegratedWorkflowService_new.java\")",
+      "Bash(.gradlew compileJava --no-daemon)",
+      "Bash(.\\.gradlew compileJava:*)",
+      "Bash(.gradlew.bat bootRun:*)",
+      "Bash(..gradlew compileJava --no-daemon)",
+      "Bash(.gradlew.bat compileJava:*)",
+      "Bash(..gradlew.bat compileJava --no-daemon)"
+    ],
+    "deny": [],
+    "ask": [],
+    "additionalDirectories": [
+      "C:\\c\\pch\\crawling-saas\\CRAWLING-SAAS",
+      "C:\\Users\\USER\\CRAWLING-SAAS\\data\\tts\\final_test_success_v2",
+      "C:\\mnt\\c\\pch\\crawling-saas\\CRAWLING-SAAS"
+    ]
+  }
+}

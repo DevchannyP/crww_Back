@@ -1,0 +1,13 @@
+Reddit 자동화 콘텐츠 폴더
+생성일: 2025-09-06
+폴더 구조:
+├── Comedy/
+│   ├── downloaded/
+│   ├── transcripts/
+│   ├── gpt_scripts/
+│   └── davinci_projects/
+├── Gaming/
+├── Animals/
+├── Sports/
+├── News/
+└── Others/

@@ -1,0 +1,2 @@
+Usage: python tools/tts/app_tts.py [--host 0.0.0.0] [--port 8099]
+Environment: TTS_PORT (default 8099), TTS_DATA_PATH (default /data/tts)

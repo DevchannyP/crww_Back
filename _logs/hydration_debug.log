@@ -1,0 +1,1 @@
+﻿Hydration fix: mounted placeholder ensures deterministic SSR; debug logs available via console [hydration-debug] when running in dev.
